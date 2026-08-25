@@ -27,6 +27,7 @@ import {
   removeRecipient,
 } from './data/actions';
 import { editScheduledEmailThunk, postBulkEmailThunk } from './data/thunks';
+import { EXCLUDE_COMPLETED, isExclusionGroup } from './data/constants';
 import { getScheduledBulkEmailThunk } from '../bulk-email-task-manager/bulk-email-scheduled-emails-table/data/thunks';
 
 import './bulkEmailForm.scss';
@@ -44,6 +45,12 @@ export const FORM_SUBMIT_STATES = {
 const FORM_ACTIONS = {
   POST: 'POST',
   PATCH: 'PATCH',
+};
+
+// Human readable labels for the "Don't send to" options, for the confirmation modal. Unlike the "Send to" groups,
+// which are listed verbatim, these values are not self-explanatory on their own.
+const EXCLUSION_LABELS = {
+  [EXCLUDE_COMPLETED]: messages.bulkEmailTaskAlertExcludeCompleted,
 };
 
 function BulkEmailForm(props) {
@@ -153,7 +160,8 @@ function BulkEmailForm(props) {
   const validateEmailForm = () => {
     const subjectValid = editor.emailSubject.length !== 0;
     const bodyValid = editor.emailBody.length !== 0;
-    const recipientsValid = editor.emailRecipients.length !== 0;
+    // Exclusions say who *not* to email, so they do not count towards "at least one recipient".
+    const recipientsValid = editor.emailRecipients.some((group) => !isExclusionGroup(group));
     const scheduleValid = validateDateTime(editor.scheduleDate, editor.scheduleTime);
     setEmailFormValidation({
       subject: subjectValid,
@@ -214,14 +222,29 @@ function BulkEmailForm(props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isScheduled, editor.editMode, editor.isLoading, editor.errorRetrievingData, editor.formComplete]);
 
+  const recipientGroups = editor.emailRecipients.filter((group) => !isExclusionGroup(group));
+  const excludedGroups = editor.emailRecipients.filter(isExclusionGroup);
+
+  const ExcludedGroupsMessage = () => (excludedGroups.length > 0 ? (
+    <>
+      <p>{intl.formatMessage(messages.bulkEmailTaskAlertExclusions)}</p>
+      <ul className="list-unstyled">
+        {excludedGroups.map((group) => (
+          <li key={group}>{EXCLUSION_LABELS[group] ? intl.formatMessage(EXCLUSION_LABELS[group]) : group}</li>
+        ))}
+      </ul>
+    </>
+  ) : null);
+
   const AlertMessage = () => (
     <>
       <p>{intl.formatMessage(messages.bulkEmailTaskAlertRecipients, { subject: editor.emailSubject })}</p>
       <ul className="list-unstyled">
-        {editor.emailRecipients.map((group) => (
+        {recipientGroups.map((group) => (
           <li key={group}>{group}</li>
         ))}
       </ul>
+      <ExcludedGroupsMessage />
       {!isScheduled && (
         <p>
           <strong>{intl.formatMessage(messages.bulkEmailInstructionsCaution)}</strong>
@@ -245,10 +268,11 @@ function BulkEmailForm(props) {
       </p>
       <p>{intl.formatMessage(messages.bulkEmailTaskAlertEditingTo)}</p>
       <ul className="list-unstyled">
-        {editor.emailRecipients.map((group) => (
+        {recipientGroups.map((group) => (
           <li key={group}>{group}</li>
         ))}
       </ul>
+      <ExcludedGroupsMessage />
       <p>{intl.formatMessage(messages.bulkEmailTaskAlertEditingWarning)}</p>
       {!isScheduled && (
         <p>

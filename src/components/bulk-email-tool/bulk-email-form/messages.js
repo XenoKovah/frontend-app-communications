@@ -31,6 +31,16 @@ const messages = defineMessages({
     defaultMessage: 'You are sending an email message with the subject {subject} to the following recipients:',
     description: 'A warning shown to the user after submitting the email, to confirm the email recipients.',
   },
+  bulkEmailTaskAlertExclusions: {
+    id: 'bulk.email.task.alert.exclusions',
+    defaultMessage: 'The following people will be left out:',
+    description: 'A heading in the confirmation dialog, above the list of groups excluded from the email.',
+  },
+  bulkEmailTaskAlertExcludeCompleted: {
+    id: 'bulk.email.task.alert.exclusions.completed',
+    defaultMessage: 'Students who completed the class',
+    description: 'The confirmation dialog wording for the "students who completed the class" exclusion.',
+  },
   bulkEmailToolLabel: {
     id: 'bulk.email.tool.label',
     defaultMessage: 'Email',
