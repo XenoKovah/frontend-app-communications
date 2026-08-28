@@ -66,6 +66,26 @@ const messages = defineMessages({
     defaultMessage: 'Body',
     description: 'Email Body label. Meant to have colon or equivilant punctuation.',
   },
+  bulkEmailBodyFormatToPlainText: {
+    id: 'bulk.email.body.format.to.plaintext',
+    defaultMessage: 'plaintext body',
+    description: 'Label beside the switch under the Body heading, shown while the rich text editor is on. It names the format the switch turns on, not the one in use.',
+  },
+  bulkEmailBodyFormatToHtml: {
+    id: 'bulk.email.body.format.to.html',
+    defaultMessage: 'HTML body',
+    description: 'Label beside the switch under the Body heading, shown while the plain text box is on. It names the format the switch turns on, not the one in use.',
+  },
+  bulkEmailBodyFormatHtmlHelp: {
+    id: 'bulk.email.body.format.html.help',
+    defaultMessage: 'The formatting options are on. Switch to a plaintext body to take them away and send the message exactly as you type it.',
+    description: 'Helper text under the body format switch, shown while the rich text editor is on.',
+  },
+  bulkEmailBodyFormatPlainTextHelp: {
+    id: 'bulk.email.body.format.plaintext.help',
+    defaultMessage: 'The formatting options are off and the message is sent exactly as you type it, line breaks and all. Switch back for an HTML body.',
+    description: 'Helper text under the body format switch, shown while the plain text box is on.',
+  },
   bulkEmailFormBodyError: {
     id: 'bulk.email.form.body.error',
     defaultMessage: 'The message cannot be blank',
