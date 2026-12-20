@@ -12,6 +12,7 @@ import { useIntl } from '@edx/frontend-platform/i18n';
 import classNames from 'classnames';
 import { getConfig } from '@edx/frontend-platform';
 import TextEditor from '../text-editor/TextEditor';
+import PlainTextEditor from '../text-editor/PlainTextEditor';
 import BulkEmailRecipient from './bulk-email-recipient';
 import TaskAlertModal from '../task-alert-modal';
 import useTimeout from '../../../utils/useTimeout';
@@ -28,6 +29,9 @@ import {
 } from './data/actions';
 import { editScheduledEmailThunk, postBulkEmailThunk } from './data/thunks';
 import { EXCLUDE_COMPLETED, isExclusionGroup } from './data/constants';
+import {
+  htmlToPlainText, isPlainTextBody, plainTextToHtml, stripHtmlToPlainText,
+} from './data/plainTextBody';
 import { getScheduledBulkEmailThunk } from '../bulk-email-task-manager/bulk-email-scheduled-emails-table/data/thunks';
 import { getDisplayTextFromRecipient } from '../utils';
 
@@ -72,6 +76,9 @@ function BulkEmailForm(props) {
   });
   const [isTaskAlertOpen, openTaskAlert, closeTaskAlert] = useToggle(false);
   const [isScheduled, toggleScheduled] = useState(false);
+  // The rich text editor is the default, as it is upstream. Whichever box is on screen, editor.emailBody holds
+  // the HTML that will be sent.
+  const [isPlainTextMode, setIsPlainTextMode] = useState(false);
   const isMobile = useMobileResponsive();
 
   /**
@@ -148,6 +155,33 @@ function BulkEmailForm(props) {
       dispatch(removeRecipient(event.target.value));
     }
   };
+
+  /**
+   * Flips between the rich text editor and the plain text box.
+   *
+   * Since editor.emailBody always holds the HTML that will be sent, turning plain text *on* also rewrites the body:
+   * the markup is flattened to its text and re-encoded as escaped text plus line breaks. That is what taking the
+   * formatting options away means here — the words survive, the styling does not. Turning it back off needs no
+   * conversion, because an encoded body is already valid HTML that the rich text editor can pick up as it stands.
+   */
+  const toggleBodyFormat = () => {
+    if (!isPlainTextMode) {
+      dispatch(handleEditorChange('emailBody', plainTextToHtml(stripHtmlToPlainText(editor.emailBody))));
+    }
+    setIsPlainTextMode(!isPlainTextMode);
+  };
+
+  /**
+   * Reopening a scheduled email lands in whichever box matches how it was written, so that a message composed as
+   * plain text does not come back as markup in the rich text editor. Only the body loaded at that moment is
+   * inspected: past that point the switch is the author's to set.
+   */
+  useEffect(() => {
+    if (editor.editMode) {
+      setIsPlainTextMode(isPlainTextBody(editor.emailBody));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor.editMode, editor.emailId]);
 
   const validateDateTime = (date, time) => {
     if (isScheduled) {
@@ -318,7 +352,29 @@ function BulkEmailForm(props) {
         </Form.Group>
         <Form.Group controlId="emailBody">
           <Form.Label className="h3 text-primary-500">{intl.formatMessage(messages.bulkEmailBodyLabel)}</Form.Label>
-          <TextEditor onChange={(value) => dispatch(handleEditorChange('emailBody', value))} value={editor.emailBody} />
+          {/* Nested in its own group so that the switch gets an id of its own instead of the body's. */}
+          <Form.Group controlId="emailBodyFormat" className="mb-3">
+            <Form.Switch
+              name="emailBodyFormat"
+              checked={isPlainTextMode}
+              onChange={toggleBodyFormat}
+              helperText={intl.formatMessage(isPlainTextMode
+                ? messages.bulkEmailBodyFormatPlainTextHelp
+                : messages.bulkEmailBodyFormatHtmlHelp)}
+            >
+              {intl.formatMessage(isPlainTextMode
+                ? messages.bulkEmailBodyFormatToHtml
+                : messages.bulkEmailBodyFormatToPlainText)}
+            </Form.Switch>
+          </Form.Group>
+          {isPlainTextMode ? (
+            <PlainTextEditor
+              onChange={(value) => dispatch(handleEditorChange('emailBody', plainTextToHtml(value)))}
+              value={htmlToPlainText(editor.emailBody)}
+            />
+          ) : (
+            <TextEditor onChange={(value) => dispatch(handleEditorChange('emailBody', value))} value={editor.emailBody} />
+          )}
           {!emailFormValidation.body && (
             <Form.Control.Feedback className="px-3" hasIcon type="invalid">
               {intl.formatMessage(messages.bulkEmailFormBodyError)}

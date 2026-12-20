@@ -1,0 +1,7 @@
+// Paragon puts the className on the control's decorator wrapper rather than on the input itself, so reach through
+// to the textarea. It is sized to match the rich text editor, so that flipping the body format switch does not
+// resize the form under the author's cursor.
+.plain-text-editor textarea {
+    height: 600px;
+    resize: vertical;
+}

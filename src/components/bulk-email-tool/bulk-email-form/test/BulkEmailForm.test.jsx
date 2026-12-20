@@ -151,6 +151,81 @@ describe('bulk-email-form', () => {
     expect(await screen.findByText('The following people will be left out:')).toBeInTheDocument();
     expect(await screen.findByText('Students who completed the class')).toBeInTheDocument();
   });
+  test('The body starts out as HTML, with the switch offering plaintext', () => {
+    render(renderBulkEmailForm());
+    expect(screen.getByRole('switch', { name: 'plaintext body' })).not.toBeChecked();
+    expect(screen.getByTestId('textEditor')).toBeInTheDocument();
+    expect(screen.queryByTestId('plainTextEditor')).not.toBeInTheDocument();
+  });
+  test('Switching to a plaintext body takes the formatting options away and flips the label', () => {
+    render(renderBulkEmailForm());
+    fireEvent.click(screen.getByRole('switch', { name: 'plaintext body' }));
+    expect(screen.getByTestId('plainTextEditor')).toBeInTheDocument();
+    expect(screen.queryByTestId('textEditor')).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'HTML body' })).toBeChecked();
+  });
+  test('Switching to a plaintext body keeps the words of a rich text draft and drops the markup', () => {
+    render(renderBulkEmailForm());
+    fireEvent.change(screen.getByTestId('textEditor'), { target: { value: '<p>one</p><p><em>two</em></p>' } });
+    fireEvent.click(screen.getByRole('switch', { name: 'plaintext body' }));
+    expect(screen.getByTestId('plainTextEditor')).toHaveValue('one\ntwo');
+  });
+  test('A plaintext body is sent as escaped text with its line breaks intact', async () => {
+    render(renderBulkEmailForm());
+    fireEvent.click(screen.getByRole('switch', { name: 'plaintext body' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Myself' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Subject' }), { target: { value: 'test subject' } });
+    fireEvent.change(screen.getByTestId('plainTextEditor'), { target: { value: 'one\ntwo <three>' } });
+    fireEvent.click(screen.getByText('Send email'));
+    fireEvent.click(await screen.findByRole('button', { name: /continue/i }));
+    expect(appendMock).toHaveBeenCalledWith('message', 'one<br />\ntwo &lt;three&gt;');
+  });
+  test('Switching back to an HTML body keeps what was typed as plaintext', async () => {
+    render(renderBulkEmailForm());
+    fireEvent.click(screen.getByRole('switch', { name: 'plaintext body' }));
+    fireEvent.change(screen.getByTestId('plainTextEditor'), { target: { value: 'one\ntwo' } });
+    fireEvent.click(screen.getByRole('switch', { name: 'HTML body' }));
+    expect(screen.getByTestId('textEditor')).toHaveValue('one<br />\ntwo');
+  });
+  test('Reopening a plaintext email lands back in the plaintext box', () => {
+    render(
+      renderBulkEmailFormContext({
+        editor: {
+          editMode: true,
+          emailBody: 'one<br />\ntwo',
+          emailSubject: 'test',
+          emailRecipients: ['test'],
+          scheduleDate: formatDate(tomorrow),
+          scheduleTime: '10:00',
+          schedulingId: 1,
+          emailId: 1,
+          isLoading: false,
+          errorRetrievingData: false,
+        },
+      }),
+    );
+    expect(screen.getByTestId('plainTextEditor')).toHaveValue('one\ntwo');
+  });
+  test('Reopening an email written as HTML lands back in the rich text editor', () => {
+    render(
+      renderBulkEmailFormContext({
+        editor: {
+          editMode: true,
+          emailBody: '<p>one</p>',
+          emailSubject: 'test',
+          emailRecipients: ['test'],
+          scheduleDate: formatDate(tomorrow),
+          scheduleTime: '10:00',
+          schedulingId: 1,
+          emailId: 2,
+          isLoading: false,
+          errorRetrievingData: false,
+        },
+      }),
+    );
+    expect(screen.getByTestId('textEditor')).toBeInTheDocument();
+    expect(screen.queryByTestId('plainTextEditor')).not.toBeInTheDocument();
+  });
   test('Shows scheduling form when checkbox is checked and submit is changed', async () => {
     render(renderBulkEmailForm());
     const scheduleCheckbox = screen.getByText('Schedule this email for a future date');
