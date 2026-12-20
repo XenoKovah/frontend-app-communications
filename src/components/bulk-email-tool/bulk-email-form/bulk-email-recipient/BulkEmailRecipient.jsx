@@ -4,6 +4,7 @@ import { Form } from '@openedx/paragon';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import { getDisplayTextFromRecipient } from '../../utils';
 import { DEFAULT_RECIPIENTS_GROUPS } from '../../constants';
+import { EXCLUDE_COMPLETED } from '../data/constants';
 
 import './bulkEmailRecepient.scss';
 
@@ -17,86 +18,124 @@ export default function BulkEmailRecipient(props) {
   const intl = useIntl();
   const hasCourseModes = courseModes && courseModes.length > 1;
   return (
-    <Form.Group>
-      <Form.Label>
-        <span className="h3 text-primary-500">
-          <FormattedMessage
-            id="bulk.email.form.recipients.sendLabel"
-            defaultMessage="Send to"
-            description="A label before the list of potential recipients"
-          />
-        </span>
-      </Form.Label>
-      <Form.CheckboxSet
-        name="recipientGroups"
-        className="flex-wrap flex-row recipient-groups w-100"
-        onChange={handleCheckboxes}
-        value={selectedGroups}
-      >
-        <Form.Checkbox key="myself" value="myself" className="mt-2.5 col col-lg-4 col-sm-6 col-12">
-          {getDisplayTextFromRecipient(intl, DEFAULT_RECIPIENTS_GROUPS.SELF)}
-        </Form.Checkbox>
-        <Form.Checkbox
-          key="staff"
-          value="staff"
-          className="col col-lg-4 col-sm-6 col-12"
+    <>
+      <Form.Group>
+        <Form.Label>
+          <span className="h3 text-primary-500">
+            <FormattedMessage
+              id="bulk.email.form.recipients.sendLabel"
+              defaultMessage="Send to"
+              description="A label before the list of potential recipients"
+            />
+          </span>
+        </Form.Label>
+        <Form.CheckboxSet
+          name="recipientGroups"
+          className="flex-wrap flex-row recipient-groups w-100"
+          onChange={handleCheckboxes}
+          value={selectedGroups}
         >
-          {getDisplayTextFromRecipient(intl, DEFAULT_RECIPIENTS_GROUPS.STAFF)}
-        </Form.Checkbox>
-        {
-          // additional modes
-          hasCourseModes
-          && courseModes.map((courseMode) => (
-            <Form.Checkbox
-              key={`track:${courseMode.slug}`}
-              value={`track:${courseMode.slug}`}
-              disabled={selectedGroups.find((group) => group === DEFAULT_RECIPIENTS_GROUPS.ALL_LEARNERS)}
-              className="col col-lg-4 col-sm-6 col-12"
-            >
-              <FormattedMessage
-                id="bulk.email.form.mode.label"
-                defaultMessage="Learners in the {courseModeName} Track"
-                values={{ courseModeName: courseMode.name }}
-              />
-            </Form.Checkbox>
-          ))
-        }
-        {
-          // additional cohorts
-          additionalCohorts
-          && additionalCohorts.map((cohort) => (
-            <Form.Checkbox
-              key={cohort}
-              value={`cohort:${cohort}`}
-              disabled={selectedGroups.find((group) => group === DEFAULT_RECIPIENTS_GROUPS.ALL_LEARNERS)}
-              className="col col-lg-4 col-sm-6 col-12"
-            >
-              <FormattedMessage
-                id="bulk.email.form.cohort.label"
-                defaultMessage="Cohort: {cohort}"
-                values={{ cohort }}
-              />
-            </Form.Checkbox>
-          ))
-        }
-        <Form.Checkbox
-          key="learners"
-          value="learners"
-          className="col col-lg-4 col-sm-6 col-12"
+          <Form.Checkbox key="myself" value="myself" className="mt-2.5 col col-lg-4 col-sm-6 col-12">
+            {getDisplayTextFromRecipient(intl, DEFAULT_RECIPIENTS_GROUPS.SELF)}
+          </Form.Checkbox>
+          <Form.Checkbox
+            key="staff"
+            value="staff"
+            className="col col-lg-4 col-sm-6 col-12"
+          >
+            {getDisplayTextFromRecipient(intl, DEFAULT_RECIPIENTS_GROUPS.STAFF)}
+          </Form.Checkbox>
+          {
+            // additional modes
+            hasCourseModes
+            && courseModes.map((courseMode) => (
+              <Form.Checkbox
+                key={`track:${courseMode.slug}`}
+                value={`track:${courseMode.slug}`}
+                disabled={selectedGroups.find((group) => group === DEFAULT_RECIPIENTS_GROUPS.ALL_LEARNERS)}
+                className="col col-lg-4 col-sm-6 col-12"
+              >
+                <FormattedMessage
+                  id="bulk.email.form.mode.label"
+                  defaultMessage="Learners in the {courseModeName} Track"
+                  values={{ courseModeName: courseMode.name }}
+                />
+              </Form.Checkbox>
+            ))
+          }
+          {
+            // additional cohorts
+            additionalCohorts
+            && additionalCohorts.map((cohort) => (
+              <Form.Checkbox
+                key={cohort}
+                value={`cohort:${cohort}`}
+                disabled={selectedGroups.find((group) => group === DEFAULT_RECIPIENTS_GROUPS.ALL_LEARNERS)}
+                className="col col-lg-4 col-sm-6 col-12"
+              >
+                <FormattedMessage
+                  id="bulk.email.form.cohort.label"
+                  defaultMessage="Cohort: {cohort}"
+                  values={{ cohort }}
+                />
+              </Form.Checkbox>
+            ))
+          }
+          <Form.Checkbox
+            key="learners"
+            value="learners"
+            className="col col-lg-4 col-sm-6 col-12"
+          >
+            {getDisplayTextFromRecipient(intl, DEFAULT_RECIPIENTS_GROUPS.ALL_LEARNERS)}
+          </Form.Checkbox>
+        </Form.CheckboxSet>
+        {!props.isValid && (
+          <Form.Control.Feedback className="px-3" hasIcon type="invalid">
+            <FormattedMessage
+              id="bulk.email.form.recipients.error"
+              defaultMessage="At least one recipient is required"
+              description="An Error message located under the recipients list. Visible only on failure"
+            />
+          </Form.Control.Feedback>
+        )}
+      </Form.Group>
+      <Form.Group className="mt-4">
+        <Form.Label>
+          <span className="h3 text-primary-500">
+            <FormattedMessage
+              id="bulk.email.form.recipients.excludeLabel"
+              defaultMessage="Don't send to"
+              description="A label before the list of groups that are left out of the email"
+            />
+          </span>
+        </Form.Label>
+        <Form.CheckboxSet
+          name="excludedGroups"
+          className="flex-wrap flex-row recipient-groups w-100"
+          onChange={handleCheckboxes}
+          value={selectedGroups}
         >
-          {getDisplayTextFromRecipient(intl, DEFAULT_RECIPIENTS_GROUPS.ALL_LEARNERS)}
-        </Form.Checkbox>
-      </Form.CheckboxSet>
-      {!props.isValid && (
-        <Form.Control.Feedback className="px-3" hasIcon type="invalid">
+          <Form.Checkbox
+            key={EXCLUDE_COMPLETED}
+            value={EXCLUDE_COMPLETED}
+            className="mt-2.5 col col-lg-8 col-12"
+          >
+            <FormattedMessage
+              id="bulk.email.form.recipients.excludeCompleted"
+              defaultMessage="Students who completed the class."
+              description="A selectable choice that leaves learners who finished the course out of the email"
+            />
+          </Form.Checkbox>
+        </Form.CheckboxSet>
+        <Form.Control.Feedback className="px-3" type="default">
           <FormattedMessage
-            id="bulk.email.form.recipients.error"
-            defaultMessage="At least one recipient is required"
-            description="An Error message located under the recipients list. Visible only on failure"
+            id="bulk.email.form.recipients.excludeCompleted.help"
+            defaultMessage="Leaves out everyone who has received a course completion certificate, whether they earned it with a passing grade or were granted it manually. This applies to the learner groups above only: Myself and Staff and instructors always receive the email."
+            description="Help text explaining who the 'students who completed the class' exclusion leaves out"
           />
         </Form.Control.Feedback>
-      )}
-    </Form.Group>
+      </Form.Group>
+    </>
   );
 }
 

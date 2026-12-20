@@ -109,6 +109,48 @@ describe('bulk-email-form', () => {
     expect(verifiedLearners).toBeDisabled();
     expect(auditLearners).toBeDisabled();
   });
+  test('"Students who completed the class" is sent as an exclusion target', async () => {
+    const postBulkEmailInstructorTask = jest.spyOn(bulkEmailFormApi, 'postBulkEmailInstructorTask');
+    render(renderBulkEmailForm());
+    fireEvent.click(screen.getByRole('checkbox', { name: 'All learners' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Students who completed the class.' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Subject' }), { target: { value: 'test subject' } });
+    fireEvent.change(screen.getByTestId('textEditor'), { target: { value: 'test body' } });
+    fireEvent.click(screen.getByText('Send email'));
+    const continueButton = await screen.findByRole('button', { name: /continue/i });
+    fireEvent.click(continueButton);
+    expect(appendMock).toHaveBeenCalledWith('send_to', JSON.stringify(['learners', 'exclude_completed']));
+    expect(postBulkEmailInstructorTask).toHaveBeenCalledWith(expect.any(FormData), expect.stringContaining('test'));
+  });
+  test('The exclusion survives checking "All learners", which clears cohorts and tracks', async () => {
+    render(renderBulkEmailForm());
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Students who completed the class.' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Learners in the Audit Track' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'All learners' }));
+    expect(screen.getByRole('checkbox', { name: 'Students who completed the class.' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Learners in the Audit Track' })).not.toBeChecked();
+  });
+  test('The exclusion on its own does not count as a recipient', async () => {
+    const postBulkEmailInstructorTask = jest.spyOn(bulkEmailFormApi, 'postBulkEmailInstructorTask');
+    postBulkEmailInstructorTask.mockClear();
+    render(renderBulkEmailForm());
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Students who completed the class.' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Subject' }), { target: { value: 'test subject' } });
+    fireEvent.change(screen.getByTestId('textEditor'), { target: { value: 'test body' } });
+    fireEvent.click(screen.getByText('Send email'));
+    const continueButton = await screen.findByRole('button', { name: /continue/i });
+    fireEvent.click(continueButton);
+    expect(await screen.findByText('At least one recipient is required', { exact: false })).toBeInTheDocument();
+    expect(postBulkEmailInstructorTask).not.toHaveBeenCalled();
+  });
+  test('The confirmation dialog lists exclusions separately from recipients', async () => {
+    render(renderBulkEmailForm());
+    fireEvent.click(screen.getByRole('checkbox', { name: 'All learners' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Students who completed the class.' }));
+    fireEvent.click(screen.getByText('Send email'));
+    expect(await screen.findByText('The following people will be left out:')).toBeInTheDocument();
+    expect(await screen.findByText('Students who completed the class')).toBeInTheDocument();
+  });
   test('Shows scheduling form when checkbox is checked and submit is changed', async () => {
     render(renderBulkEmailForm());
     const scheduleCheckbox = screen.getByText('Schedule this email for a future date');
